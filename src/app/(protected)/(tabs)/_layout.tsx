@@ -1,9 +1,27 @@
 import { Tabs } from 'expo-router';
 import { AntDesign, Feather, Ionicons } from '@expo/vector-icons';
+import SignOutButton from '../../../components/SignOutButton';
+// import { useAuth } from '@clerk/clerk-expo'
 
 export default function TabLayout(){
+    // const { signOut } = useAuth();
+
     return (
-        <Tabs screenOptions = {{ tabBarActiveTintColor: 'black'}}>
+        <Tabs 
+            screenOptions = {{ 
+                tabBarActiveTintColor: 'black',
+                headerRight: ()=> <SignOutButton />
+                // headerRight: ()=> 
+                //     <Feather
+                //         name='log-out'
+                //         size={22}
+                //         color='black'
+                //         style={{ paddingRight: 10 }}
+                //         onPress={()=> signOut()}
+                
+                //     />
+            }}
+        >
             <Tabs.Screen 
                 name="index" 
                 options = {{ 
