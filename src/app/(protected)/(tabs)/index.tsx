@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { Tables } from '../../../types/database.types';
 import { useQuery } from '@tanstack/react-query';
-
+import { fetchPosts } from '../../../services/postService';
 
 
 
@@ -20,13 +20,7 @@ export default function HomeScreen() {
     // const [isLoading, setIsLoading] = useState(false);
 
 
-    const fetchPosts = async() =>{
-        const { data, error } = await supabase.from('posts').select('*, group:groups(*), user:users!posts_user_id_fkey(*)');
-        console.log(error);
-        console.log(JSON.stringify(data, null, 2));
-        if(error) throw error;
-        else return data;
-    }
+    
 
     if (isLoading) return <ActivityIndicator />;
 

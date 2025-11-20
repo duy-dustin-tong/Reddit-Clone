@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, FlatList, TextInput, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, ScrollView, FlatList, TextInput, Pressable, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import posts from '../../../../assets/data/posts.json';
 import PostListItem from '../../../components/PostListItem';
@@ -6,27 +6,43 @@ import comments from '../../../../assets/data/comments.json'
 import CommentListItem from '../../../components/CommentListItem';
 import { useState, useRef, useCallback } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fetchPostById } from '../../../services/postService';
+import { useQuery } from '@tanstack/react-query';
 
 export default function DetailedPost() {
-    const { id } = useLocalSearchParams();
+    const { id } = useLocalSearchParams<{id: string}>();
+    
+    const { data: post, isLoading, error} = useQuery({
+        queryKey: ['posts', id],
+        queryFn: () => fetchPostById(id),
+        staleTime: 10000
+    })
+
+    const detailedPost = post;
+    
+
+    
+
+    const postComments = comments.filter((comment) => comment.post_id === id);
+    
+
     const [comment, setComment] = useState<string>('');
     const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
     const insets = useSafeAreaInsets();
     const inputRef = useRef<TextInput | null>(null);
 
-    const detailedPost = posts.find((post)=> post.id === id);
-    
-    const postComments = comments.filter((comment) => comment.post_id === id);
-    
+
     const handleReplyButtonPressed = useCallback((commentId: string) =>{
         console.log(commentId);
         inputRef.current?.focus();
     },[])
 
+    
 
-    if(!detailedPost){
-        return <Text> post not found</Text>
-    }
+    if(isLoading) return <ActivityIndicator />;
+    if(error || !post) return <Text>post not found</Text>
+    
+    // return (<View><PostListItem post={detailedPost} isDetailedPost={true} /></View>);
 
     return(
         <KeyboardAvoidingView 
@@ -38,8 +54,10 @@ export default function DetailedPost() {
             <FlatList
                 data={postComments}
                 renderItem={({item})=> <CommentListItem comment={item} depth={0} handleReplyButtonPressed={handleReplyButtonPressed}/>} 
+                // renderItem={({item})=><></>}
                 ListHeaderComponent={<PostListItem post={detailedPost} isDetailedPost = {true} />}   
             />
+            {/* <View><PostListItem post={detailedPost} isDetailedPost={true} /></View> */}
 
             <View 
                 style={{ 
