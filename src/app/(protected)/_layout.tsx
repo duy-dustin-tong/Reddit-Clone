@@ -29,6 +29,8 @@ export default function AppLayout() {
             </View>
         }}
       />
+
+      <Stack.Screen name="groupSelector" options={{ headerShown: false}} />
     </Stack>
   )
 }

@@ -44,6 +44,8 @@ export default function TabLayout(){
                 name="create" 
                 options = {{ 
                     title: 'Create', 
+                    headerShown: false,
+                    tabBarStyle: { display: 'none' },
                     tabBarIcon: ({ color }) => <AntDesign name="plus" size={24} color={color} />
                 }}
             />
