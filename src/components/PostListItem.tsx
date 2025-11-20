@@ -1,11 +1,15 @@
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, Image, StyleSheet, Pressable } from 'react-native';
 import posts from '../../assets/data/posts.json';
 import { formatDistanceToNowStrict } from 'date-fns';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Post } from '../types'
+import { Tables } from '../types/database.types';
 import { Link } from 'expo-router'
 import DetailedPost from '../app/(protected)/post/[id]';
 
+type Post = Tables<'posts'> & {
+    user: Tables<'users'>;
+    group: Tables<'groups'>;
+};
 
 type PostListItemProps = {
     post: Post;
@@ -13,9 +17,9 @@ type PostListItemProps = {
 }
 export default function PostListItem({ post, isDetailedPost }: PostListItemProps){
     return(
-        <Link href={`/post/${post.id}`}>
+        <Link href={`/post/${post.id}`} asChild>
 
-            <View style={{paddingHorizontal: 15, paddingVertical: 10, gap: 10}}>
+            <Pressable style={{paddingHorizontal: 15, paddingVertical: 10, gap: 10}}>
                 {/* POST HEADER */}
                 <View>
                     
@@ -120,7 +124,7 @@ export default function PostListItem({ post, isDetailedPost }: PostListItemProps
                 </View>
 
                 <View style={{width: '100%', height: 1, backgroundColor: "#D4D4D4"}} />
-            </View>
+            </Pressable>
           
         </Link>
     )

@@ -7,10 +7,7 @@ import { Tables } from '../../../types/database.types';
 import { useQuery } from '@tanstack/react-query';
 
 
-type Post = Tables<'posts'> & {
-    user: Tables<'users'>;
-    group: Tables<'groups'>;
-};
+
 
 export default function HomeScreen() {
     
