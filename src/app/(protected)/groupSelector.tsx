@@ -4,9 +4,12 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { useSetAtom } from "jotai";
 import { selectedgroupAtom } from "../../atoms";
-import { Group } from "../../types";
+
 import { useQuery } from "@tanstack/react-query";
 import { fetchGroups } from "../../services/groupService";
+import { Tables } from "../../types/database.types";
+
+type Group = Tables<'groups'>;
 
 export default function GroupSelector() {
     const [searchValue, setSearchValue] = useState<string>('')
