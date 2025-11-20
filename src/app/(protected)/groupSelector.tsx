@@ -1,21 +1,34 @@
-import { View, Text, SafeAreaView, TextInput, FlatList, Pressable, Image, KeyboardAvoidingView, Platform } from "react-native";
+import { View, Text, SafeAreaView, TextInput, FlatList, Pressable, Image, KeyboardAvoidingView, Platform, ActivityIndicator } from "react-native";
 import { AntDesign } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
-import groups from '../../../assets/data/groups.json';
 import { useSetAtom } from "jotai";
 import { selectedgroupAtom } from "../../atoms";
 import { Group } from "../../types";
+import { useQuery } from "@tanstack/react-query";
+import { fetchGroups } from "../../services/groupService";
 
 export default function GroupSelector() {
     const [searchValue, setSearchValue] = useState<string>('')
     const setGroup = useSetAtom(selectedgroupAtom);
 
-    const filteredGroups = groups.filter((group) => group.name.toLowerCase().includes(searchValue));
+    const { data: groups, isLoading, error } = useQuery({
+        queryKey: ['groups', searchValue],
+        queryFn: ()=>fetchGroups(searchValue),
+        staleTime: 10000,
+        placeholderData: (previousData) => previousData
+    });
+
+    
     const onGroupSelected = (group: Group) => {
         setGroup(group);
         router.back();
     }
+
+    if(isLoading) return <ActivityIndicator />;
+    if(error || !groups) return <Text> groups not found</Text>;
+
+    
     
     return(
         <SafeAreaView style={{ marginHorizontal: 10, flex: 1 }}>
@@ -41,7 +54,7 @@ export default function GroupSelector() {
             
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                 <FlatList 
-                    data={filteredGroups}
+                    data={groups}
                     renderItem={({item})=>(
                         <Pressable 
                             style={{flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 20}}
