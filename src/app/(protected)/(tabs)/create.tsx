@@ -1,16 +1,36 @@
-import { View, Text, Pressable, StyleSheet, TextInput, KeyboardAvoidingView, Platform, ScrollView, Image } from 'react-native';
+import { View, Text, Pressable, StyleSheet, TextInput, KeyboardAvoidingView, Platform, ScrollView, Image, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AntDesign } from '@expo/vector-icons';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { selectedgroupAtom } from '../../../atoms'; 
 import { useAtom } from 'jotai';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useSupabase } from '../../../lib/supabase';
+import { Database, TablesInsert } from '../../../types/database.types';
+import { SupabaseClient } from '@supabase/supabase-js';
+
+type InsertPost = TablesInsert<'posts'>;
+
+const insertPost = async(post: InsertPost, supabase: SupabaseClient<Database>)=>{
+    const { data, error } = await supabase
+    .from('posts')
+    .insert(post)
+    .select()
+    .single();
+    if(error) throw error;
+    else return data;
+}
 
 export default function CreateScreen() {
 
     const [title, setTitle] = useState<string>('');
     const [bodyText, setBodyText] = useState<string>('');
     const [group, setGroup] = useAtom(selectedgroupAtom);
+
+    const queryClient = useQueryClient();
+
+    const supabase = useSupabase();
 
     const goBack = () =>{
         setTitle('');
@@ -19,14 +39,47 @@ export default function CreateScreen() {
         router.back();
     }
 
+    const { mutate, isPending } = useMutation({
+        mutationFn: ()=>{
+            if(!group) throw Error('please select group');
+            if(!title) throw Error('title is missing');
+            
+            return insertPost({ 
+                title, 
+                description: bodyText,
+                group_id: group.id,
+                
+            }, supabase);
+        },
+        onSuccess: (data) => {
+            console.log(data),
+
+            queryClient.invalidateQueries({queryKey: ['posts']});
+
+            goBack();
+        },
+        onError: (error) => {
+            console.log(error);
+            Alert.alert('failed to insert post', error.message);
+        }
+    })
+    
+    
+
     return (
         <SafeAreaView style={{ backgroundColor: 'white', flex: 1, paddingHorizontal: 10 }}>
             {/* HEADER */}
             <View style={{flexDirection: 'row'}}>
                 <AntDesign name='close' size={30} color='black' onPress={goBack} />
                 
-                <Pressable onPress={()=>console.error('Pressed')} style={{ marginLeft: 'auto'}}>
-                    <Text style={styles.joinButton}>Post</Text>
+                <Pressable 
+                    onPress={()=>mutate()} 
+                    style={{ marginLeft: 'auto'}} 
+                    disabled={isPending}
+                >
+                    <Text style={styles.joinButton}>
+                        {isPending ? 'Posting...' : 'Post'}
+                    </Text>
                 </Pressable>
             </View>
 

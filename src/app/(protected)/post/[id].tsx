@@ -8,13 +8,15 @@ import { useState, useRef, useCallback } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchPostById } from '../../../services/postService';
 import { useQuery } from '@tanstack/react-query';
+import { useSupabase } from '../../../lib/supabase';
 
 export default function DetailedPost() {
+    const supabase = useSupabase();
     const { id } = useLocalSearchParams<{id: string}>();
     
     const { data: post, isLoading, error} = useQuery({
         queryKey: ['posts', id],
-        queryFn: () => fetchPostById(id),
+        queryFn: () => fetchPostById(id, supabase),
         staleTime: 10000
     })
 

@@ -7,7 +7,7 @@ import { Link } from 'expo-router'
 import DetailedPost from '../app/(protected)/post/[id]';
 
 type Post = Tables<'posts'> & {
-    user: Tables<'users'>;
+    // user: Tables<'users'>;
     group: Tables<'groups'>;
 };
 
@@ -29,7 +29,7 @@ export default function PostListItem({ post, isDetailedPost }: PostListItemProps
                             <Image source={{ uri: post.group.image }} style={isDetailedPost ? styles.largeImage : styles.smallImage}/>
                             <View>
                                 <Text style={{ fontWeight: 'bold'}}>{post.group.name}</Text>
-                                {isDetailedPost && <Text style={{ color: 'grey' }}>{post.user.name}</Text>}
+                                {isDetailedPost && <Text style={{ color: 'grey' }}>{post.user?.name}</Text>}
                             </View>
                             
                             <Text style={{ color: 'grey' }}>{formatDistanceToNowStrict(new Date(post.created_at))}</Text>
