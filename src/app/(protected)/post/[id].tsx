@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, FlatList, TextInput, Pressable, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, FlatList, TextInput, Pressable, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import posts from '../../../../assets/data/posts.json';
 import PostListItem from '../../../components/PostListItem';
@@ -6,19 +6,32 @@ import comments from '../../../../assets/data/comments.json'
 import CommentListItem from '../../../components/CommentListItem';
 import { useState, useRef, useCallback } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fetchPostById } from '../../../services/postService';
-import { useQuery } from '@tanstack/react-query';
+import { deletePostById, fetchPostById } from '../../../services/postService';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSupabase } from '../../../lib/supabase';
+import { router, Stack } from 'expo-router';
+import { AntDesign, Feather, Entypo, MaterialIcons } from '@expo/vector-icons';
 
 export default function DetailedPost() {
     const supabase = useSupabase();
     const { id } = useLocalSearchParams<{id: string}>();
-    
+    const queryClient = useQueryClient();
+
     const { data: post, isLoading, error} = useQuery({
         queryKey: ['posts', id],
         queryFn: () => fetchPostById(id, supabase),
         staleTime: 10000
     })
+
+    const { mutate: remove } = useMutation({
+        mutationFn: ()=>deletePostById(id, supabase),
+        onSuccess: ()=>{
+            router.back();
+            queryClient.invalidateQueries({queryKey: ['posts']});
+        },
+        onError: (error)=> Alert.alert('Error', error.message) 
+    })
+
 
     const detailedPost = post;
     
@@ -51,7 +64,22 @@ export default function DetailedPost() {
             behavior={Platform.OS === 'ios' ? 'padding' : undefined} 
             style={{ flex: 1 }}
             keyboardVerticalOffset={insets.top+10}
-        > 
+        >   
+            <Stack.Screen 
+                options={{ 
+                
+                    headerRight: () =>(
+                        <View style={{ flexDirection: 'row', gap: 10}}>
+                            <Entypo onPress={()=>remove()} name='trash' size={24} color='white' />
+                            <AntDesign name='search' size={24} color='white' />
+                            <MaterialIcons name='sort' size={24} color='white' />
+                            <Entypo name='dots-three-horizontal' size={24} color='white' />
+                        </View>
+                    ),
+
+                    animation: 'slide_from_bottom',
+                }}
+            />
 
             <FlatList
                 data={postComments}

@@ -23,6 +23,7 @@ export default function AppLayout() {
           headerLeft: () => <AntDesign name='close' size={24} color='white' onPress={() => router.back()} />,
           headerRight: () => 
             <View style={{ flexDirection: 'row', gap: 10}}>
+              <Entypo name='trash' size={24} color='white' />
               <AntDesign name='search' size={24} color='white' />
               <MaterialIcons name='sort' size={24} color='white' />
               <Entypo name='dots-three-horizontal' size={24} color='white' />
