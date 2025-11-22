@@ -5,10 +5,15 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Tables } from '../types/database.types';
 import { Link } from 'expo-router'
 import DetailedPost from '../app/(protected)/post/[id]';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSupabase } from '../lib/supabase';
+import { createUpvote, selectMyVote } from '../services/upvotesService';
+import { useSession } from '@clerk/clerk-expo';
 
 type Post = Tables<'posts'> & {
     // user: Tables<'users'>;
     group: Tables<'groups'>;
+    upvotes: {sum: number}[];
 };
 
 type PostListItemProps = {
@@ -16,6 +21,23 @@ type PostListItemProps = {
     isDetailedPost?: boolean;
 }
 export default function PostListItem({ post, isDetailedPost }: PostListItemProps){
+    const supabase = useSupabase();
+    const { session } = useSession();
+    
+    const queryClient = useQueryClient();
+    const { mutate: upvote } = useMutation({
+        mutationFn: (value: 1 | -1)=>createUpvote(post.id, value, supabase),
+        onSuccess: (data)=> queryClient.invalidateQueries({queryKey: ['posts']})
+    });
+    
+    const { data: myVote, isLoading} = useQuery({
+        queryKey: ['posts', post.id, 'my vote'],
+        queryFn: ()=>selectMyVote(post.id, session?.user.id, supabase)
+    })
+
+    const isUpvoted = myVote?.value===1;
+    const isDownvoted = myVote?.value===-1;
+    
     return(
         <Link href={`/post/${post.id}`} asChild>
 
@@ -62,32 +84,34 @@ export default function PostListItem({ post, isDetailedPost }: PostListItemProps
                     <View style={{ flexDirection: "row", gap: 10 }}>
                         <View style={[{ flexDirection: "row" }, styles.iconBox]}>
                         <MaterialCommunityIcons
-                            name= "arrow-up-bold-outline"
+                            onPress={()=>upvote(1)}
+                            name= {isUpvoted? "arrow-up-bold":"arrow-up-bold-outline"}
                             size={19}
-                            color= "black"
+                            color= {isUpvoted? "darkorange" : "black"}
                         />
                         <Text
                             style={{
-                            fontWeight: "500",
-                            marginLeft: 5,
-                            alignSelf: "center",
+                                fontWeight: "500",
+                                marginLeft: 5,
+                                alignSelf: "center",
                             }}
                         >
-                            {post.upvotes || 0}
+                            {post.upvotes[0].sum || 0}
                         </Text>
                         <View
                             style={{
-                            width: 1,
-                            backgroundColor: "#D4D4D4",
-                            height: 14,
-                            marginHorizontal: 7,
-                            alignSelf: "center",
+                                width: 1,
+                                backgroundColor: "#D4D4D4",
+                                height: 14,
+                                marginHorizontal: 7,
+                                alignSelf: "center",
                             }}
                         />
                         <MaterialCommunityIcons
-                            name= "arrow-down-bold-outline"
+                            onPress={()=>upvote(-1)}
+                            name= {isDownvoted? "arrow-down-bold":"arrow-down-bold-outline"}
                             size={19}
-                            color="black"
+                            color={isDownvoted? "blue":"black"}
                         />
                         </View>
                         <View style={[{ flexDirection: "row" }, styles.iconBox]}>
@@ -98,9 +122,9 @@ export default function PostListItem({ post, isDetailedPost }: PostListItemProps
                         />
                         <Text
                             style={{
-                            fontWeight: "500",
-                            marginLeft: 5,
-                            alignSelf: "center",
+                                fontWeight: "500",
+                                marginLeft: 5,
+                                alignSelf: "center",
                             }}
                         >
                             {post.nr_of_comments}
@@ -109,16 +133,16 @@ export default function PostListItem({ post, isDetailedPost }: PostListItemProps
                     </View>
                     <View style={{ marginLeft: "auto", flexDirection: "row", gap: 10 }}>
                         <MaterialCommunityIcons
-                        name="trophy-outline"
-                        size={19}
-                        color="black"
-                        style={styles.iconBox}
-                        />
-                        <MaterialCommunityIcons
-                        name="share-outline"
-                        size={19}
-                        color="black"
-                        style={styles.iconBox}
+                            name="trophy-outline"
+                            size={19}
+                            color="black"
+                            style={styles.iconBox}
+                            />
+                            <MaterialCommunityIcons
+                            name="share-outline"
+                            size={19}
+                            color="black"
+                            style={styles.iconBox}
                         />
                     </View>
                 </View>
