@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteComment, fetchCommentReplies, fetchComments } from "../services/commentService";
 import { useSupabase } from "../lib/supabase";
 import { Tables } from "../types/database.types";
+import { useSession } from "@clerk/clerk-expo";
 
 type Comment = Tables<'comments'>;
 
@@ -19,6 +20,7 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
   const [isShowReplies, setIsShowReplies] = useState<boolean>(false)
   const supabase = useSupabase();
   const queryClient = useQueryClient();
+  const { session } = useSession();
 
   const { data: replies } = useQuery({
     queryKey:['comments', { parentId: comment.id }],
@@ -78,12 +80,12 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
           gap: 14,
         }}
       >
-          <Entypo
+          {session?.user.id === comment.user_id && <Entypo
             onPress={()=>removeComment()}
             name="trash"
             size={15}
             color="#737373"
-          />
+          />}
         
         <Octicons
           name="reply"
