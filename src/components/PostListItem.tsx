@@ -127,7 +127,7 @@ export default function PostListItem({ post, isDetailedPost }: PostListItemProps
                                 alignSelf: "center",
                             }}
                         >
-                            {post.nr_of_comments}
+                            {post.nr_of_comments?.[0].count}
                         </Text>
                         </View>
                     </View>
