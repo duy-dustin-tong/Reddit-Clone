@@ -25,6 +25,32 @@ export const fetchPostById = async(id: string, supabase: SupabaseClient<Database
     else return data;
 }
 
+export const fetchComments = async(postId:string, supabase: SupabaseClient<Database>) =>{
+    const { data, error } = await supabase
+        .from('comments')
+        .select('*, replies:comments(*)')
+        .eq('post_id', postId)
+        .is('parent_id', null);
+
+    console.log(JSON.stringify(data, null, 2));
+
+    if(error) throw error;
+    else return data;
+}
+
+
+export const fetchCommentReplies = async(parentId:string, supabase: SupabaseClient<Database>) =>{
+    const { data, error } = await supabase
+        .from('comments')
+        .select('*, replies:comments(*)')
+        .eq('parent_id', parentId);
+
+    console.log(JSON.stringify(data, null, 2));
+
+    if(error) throw error;
+    else return data;
+}
+
 // export const fetchPostUpvotes = async(id: string, supabase: SupabaseClient<Database>) => {
 //     const { data, error } = await supabase
 //         .from('upvotes')

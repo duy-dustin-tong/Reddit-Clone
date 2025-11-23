@@ -6,7 +6,7 @@ import comments from '../../../../assets/data/comments.json'
 import CommentListItem from '../../../components/CommentListItem';
 import { useState, useRef, useCallback } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { deletePostById, fetchPostById } from '../../../services/postService';
+import { deletePostById, fetchComments, fetchPostById } from '../../../services/postService';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSupabase } from '../../../lib/supabase';
 import { router, Stack } from 'expo-router';
@@ -23,6 +23,12 @@ export default function DetailedPost() {
         staleTime: 10000
     })
 
+    const { data: comments } = useQuery({
+        queryKey:['comments', { postId: id }],
+        queryFn:()=>fetchComments(id, supabase)
+
+    })
+
     const { mutate: remove } = useMutation({
         mutationFn: ()=>deletePostById(id, supabase),
         onSuccess: ()=>{
@@ -35,12 +41,6 @@ export default function DetailedPost() {
 
     const detailedPost = post;
     
-
-    
-
-    const postComments = comments.filter((comment) => comment.post_id === id);
-    
-
     const [comment, setComment] = useState<string>('');
     const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
     const insets = useSafeAreaInsets();
@@ -82,12 +82,13 @@ export default function DetailedPost() {
             />
 
             <FlatList
-                data={postComments}
+                data={comments}
                 renderItem={({item})=> <CommentListItem comment={item} depth={0} handleReplyButtonPressed={handleReplyButtonPressed}/>} 
                 // renderItem={({item})=><></>}
                 ListHeaderComponent={<PostListItem post={detailedPost} isDetailedPost = {true} />}   
             />
             {/* <View><PostListItem post={detailedPost} isDetailedPost={true} /></View> */}
+
 
             <View 
                 style={{ 

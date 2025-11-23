@@ -3,6 +3,9 @@ import { Entypo, Octicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { formatDistanceToNowStrict } from "date-fns";
 import { Comment } from "../types";
 import { useState, memo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchCommentReplies, fetchComments } from "../services/postService";
+import { useSupabase } from "../lib/supabase";
 
 
 type CommentListItemProps = {
@@ -13,7 +16,14 @@ type CommentListItemProps = {
 
 const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentListItemProps) => {
   const [isShowReplies, setIsShowReplies] = useState<boolean>(false)
-  console.log("ok")
+  const supabase = useSupabase();
+
+  const { data: comments } = useQuery({
+    queryKey:['comments', { parentId: comment.id }],
+    queryFn:()=>fetchCommentReplies(comment.id, supabase)
+  })
+
+
   return (
     <View
       style={{
@@ -27,7 +37,7 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
       }}
     >
       {/* User Info */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+      {/* <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
         <Image
           source={{
             uri:
@@ -43,9 +53,13 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
         <Text style={{ color: "#737373", fontSize: 13 }}>
           {formatDistanceToNowStrict(new Date(comment.created_at))}
         </Text>
-      </View>
+      </View> */}
+
+
       {/* Comment Content */}
       <Text>{comment.comment}</Text>
+
+
       {/* Comment Actions */}
       <View
         style={{
@@ -89,8 +103,10 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
           />
         </View>
       </View>
+
+
       {/* SHOW REPLIES */}
-      {comment.replies.length>0 && !isShowReplies && depth<5 && (
+      {!!comments?.length && !isShowReplies && depth<5 && (
         <Pressable 
           onPress={()=> setIsShowReplies(true)}
           style={{ 
@@ -105,13 +121,13 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
       )}
 
       {/* LIST REPLIES */}
-      {isShowReplies && (
+      {isShowReplies && comments?.length && (
         // <FlatList 
         //   data={comment.replies} 
         //   renderItem={({item}) => <CommentListItem comment={item} depth={depth+1} handleReplyButtonPressed={handleReplyButtonPressed} /> } 
         // />
       
-        comment.replies.map((item)=>
+        comments.map((item)=>
           <CommentListItem 
             key={item.id}
             comment={item} 
@@ -119,10 +135,6 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
             handleReplyButtonPressed={handleReplyButtonPressed} 
           />
         )
-      
-      
-      
-      
       )}
       
       
