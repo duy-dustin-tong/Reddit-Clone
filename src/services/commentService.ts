@@ -38,3 +38,9 @@ export const insertComment = async(newComment: TablesInsert<'comments'>, supabas
     if(error) throw error;
     return data;
 }
+
+export const deleteComment = async(commentId: string, supabase: SupabaseClient<Database>) =>{
+    const { data, error } = await supabase.from('comments').delete().eq('id', commentId);
+    if(error) throw error;
+    return data;
+}

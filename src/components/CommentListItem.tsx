@@ -2,8 +2,8 @@ import { View, Text, Image, Pressable, FlatList } from "react-native";
 import { Entypo, Octicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useState, memo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { fetchCommentReplies, fetchComments } from "../services/commentService";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { deleteComment, fetchCommentReplies, fetchComments } from "../services/commentService";
 import { useSupabase } from "../lib/supabase";
 import { Tables } from "../types/database.types";
 
@@ -18,12 +18,20 @@ type CommentListItemProps = {
 const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentListItemProps) => {
   const [isShowReplies, setIsShowReplies] = useState<boolean>(false)
   const supabase = useSupabase();
+  const queryClient = useQueryClient();
 
   const { data: replies } = useQuery({
     queryKey:['comments', { parentId: comment.id }],
     queryFn:()=>fetchCommentReplies(comment.id, supabase)
   })
 
+  const { mutate: removeComment} = useMutation({
+    mutationFn:()=>deleteComment(comment.id, supabase),
+    onSuccess:()=>{
+      queryClient.invalidateQueries({queryKey: ['comments', { postId: comment.post_id }]});
+      queryClient.invalidateQueries({queryKey: ['comments', { parentId: comment.parent_id }]});
+    }
+  })
 
   return (
     <View
@@ -71,7 +79,7 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
         }}
       >
           <Entypo
-            
+            onPress={()=>removeComment()}
             name="trash"
             size={15}
             color="#737373"
@@ -122,7 +130,7 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
       )}
 
       {/* LIST REPLIES */}
-      {isShowReplies && replies?.length && (
+      {isShowReplies && !!replies?.length && (
         // <FlatList 
         //   data={comment.replies} 
         //   renderItem={({item}) => <CommentListItem comment={item} depth={depth+1} handleReplyButtonPressed={handleReplyButtonPressed} /> } 
