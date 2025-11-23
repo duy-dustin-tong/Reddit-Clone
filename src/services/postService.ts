@@ -1,5 +1,9 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { Database } from "../types/database.types";
+import { TablesInsert } from "../types/database.types";
+
+type InsertPost = TablesInsert<'posts'>;
+
 
 export const fetchPosts = async(supabase: SupabaseClient<Database>) =>{
     const { data, error } = await supabase
@@ -25,28 +29,14 @@ export const fetchPostById = async(id: string, supabase: SupabaseClient<Database
     else return data;
 }
 
-export const fetchComments = async(postId:string, supabase: SupabaseClient<Database>) =>{
+
+
+export const insertPost = async(post: InsertPost, supabase: SupabaseClient<Database>)=>{
     const { data, error } = await supabase
-        .from('comments')
-        .select('*, replies:comments(*)')
-        .eq('post_id', postId)
-        .is('parent_id', null);
-
-    console.log(JSON.stringify(data, null, 2));
-
-    if(error) throw error;
-    else return data;
-}
-
-
-export const fetchCommentReplies = async(parentId:string, supabase: SupabaseClient<Database>) =>{
-    const { data, error } = await supabase
-        .from('comments')
-        .select('*, replies:comments(*)')
-        .eq('parent_id', parentId);
-
-    console.log(JSON.stringify(data, null, 2));
-
+    .from('posts')
+    .insert(post)
+    .select()
+    .single();
     if(error) throw error;
     else return data;
 }

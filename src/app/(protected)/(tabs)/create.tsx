@@ -7,20 +7,10 @@ import { selectedgroupAtom } from '../../../atoms';
 import { useAtom } from 'jotai';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSupabase } from '../../../lib/supabase';
-import { Database, TablesInsert } from '../../../types/database.types';
+import { Database } from '../../../types/database.types';
 import { SupabaseClient } from '@supabase/supabase-js';
+import { insertPost } from '../../../services/postService';
 
-type InsertPost = TablesInsert<'posts'>;
-
-const insertPost = async(post: InsertPost, supabase: SupabaseClient<Database>)=>{
-    const { data, error } = await supabase
-    .from('posts')
-    .insert(post)
-    .select()
-    .single();
-    if(error) throw error;
-    else return data;
-}
 
 export default function CreateScreen() {
 

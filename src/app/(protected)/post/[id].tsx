@@ -6,7 +6,8 @@ import comments from '../../../../assets/data/comments.json'
 import CommentListItem from '../../../components/CommentListItem';
 import { useState, useRef, useCallback } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { deletePostById, fetchComments, fetchPostById } from '../../../services/postService';
+import { deletePostById, fetchPostById } from '../../../services/postService';
+import { fetchComments, insertComment } from '../../../services/commentService';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSupabase } from '../../../lib/supabase';
 import { router, Stack } from 'expo-router';
@@ -16,6 +17,8 @@ export default function DetailedPost() {
     const supabase = useSupabase();
     const { id } = useLocalSearchParams<{id: string}>();
     const queryClient = useQueryClient();
+
+    const [replyToId, setReplyToId] = useState<string | null>(null);
 
     const { data: post, isLoading, error} = useQuery({
         queryKey: ['posts', id],
@@ -38,6 +41,15 @@ export default function DetailedPost() {
         onError: (error)=> Alert.alert('Error', error.message) 
     })
 
+    const { mutate: createComment } = useMutation({
+        mutationFn:()=> insertComment({comment, post_id: id, parent_id: replyToId }, supabase),
+        onSuccess:(data)=>{
+            setComment('');
+            setReplyToId(null);
+            queryClient.invalidateQueries({queryKey: ['comments', { postId: id }]});
+            queryClient.invalidateQueries({queryKey: ['comments', { parentId: replyToId }]});
+        }
+    })
 
     const detailedPost = post;
     
@@ -49,6 +61,7 @@ export default function DetailedPost() {
 
     const handleReplyButtonPressed = useCallback((commentId: string) =>{
         console.log(commentId);
+        setReplyToId(commentId);
         inputRef.current?.focus();
     },[])
 
@@ -120,6 +133,7 @@ export default function DetailedPost() {
                 />
                 {isInputFocused && (
                     <Pressable 
+                        onPress={()=>createComment()}
                         style={{ 
                             backgroundColor: '#0d469b', 
                             borderRadius: 15, 

@@ -1,12 +1,13 @@
 import { View, Text, Image, Pressable, FlatList } from "react-native";
 import { Entypo, Octicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { formatDistanceToNowStrict } from "date-fns";
-import { Comment } from "../types";
 import { useState, memo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { fetchCommentReplies, fetchComments } from "../services/postService";
+import { fetchCommentReplies, fetchComments } from "../services/commentService";
 import { useSupabase } from "../lib/supabase";
+import { Tables } from "../types/database.types";
 
+type Comment = Tables<'comments'>;
 
 type CommentListItemProps = {
   comment: Comment;
@@ -18,7 +19,7 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
   const [isShowReplies, setIsShowReplies] = useState<boolean>(false)
   const supabase = useSupabase();
 
-  const { data: comments } = useQuery({
+  const { data: replies } = useQuery({
     queryKey:['comments', { parentId: comment.id }],
     queryFn:()=>fetchCommentReplies(comment.id, supabase)
   })
@@ -106,7 +107,7 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
 
 
       {/* SHOW REPLIES */}
-      {!!comments?.length && !isShowReplies && depth<5 && (
+      {!!replies?.length && !isShowReplies && depth<5 && (
         <Pressable 
           onPress={()=> setIsShowReplies(true)}
           style={{ 
@@ -121,13 +122,13 @@ const CommentListItem = ({ comment, depth, handleReplyButtonPressed }: CommentLi
       )}
 
       {/* LIST REPLIES */}
-      {isShowReplies && comments?.length && (
+      {isShowReplies && replies?.length && (
         // <FlatList 
         //   data={comment.replies} 
         //   renderItem={({item}) => <CommentListItem comment={item} depth={depth+1} handleReplyButtonPressed={handleReplyButtonPressed} /> } 
         // />
       
-        comments.map((item)=>
+        replies.map((item)=>
           <CommentListItem 
             key={item.id}
             comment={item} 
