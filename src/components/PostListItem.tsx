@@ -2,14 +2,17 @@ import { View, Text, Image, StyleSheet, Pressable } from 'react-native';
 import posts from '../../assets/data/posts.json';
 import { formatDistanceToNowStrict } from 'date-fns';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Tables } from '../types/database.types';
+import { Database, Tables } from '../types/database.types';
 import { Link } from 'expo-router'
 import DetailedPost from '../app/(protected)/post/[id]';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSupabase } from '../lib/supabase';
 import { createUpvote, selectMyVote } from '../services/upvotesService';
 import { useSession } from '@clerk/clerk-expo';
-
+import { SupabaseClient } from '@supabase/supabase-js';
+import { useEffect, useState } from 'react';
+import { downloadImage } from '../utils/supabaseImages';
+import SupabaseImage from './SupabaseImage';
 type Post = Tables<'posts'> & {
     // user: Tables<'users'>;
     group: Tables<'groups'>;
@@ -20,9 +23,14 @@ type PostListItemProps = {
     post: Post;
     isDetailedPost?: boolean;
 }
+
+
+
 export default function PostListItem({ post, isDetailedPost }: PostListItemProps){
     const supabase = useSupabase();
     const { session } = useSession();
+
+    
     
     const queryClient = useQueryClient();
     const { mutate: upvote } = useMutation({
@@ -34,6 +42,8 @@ export default function PostListItem({ post, isDetailedPost }: PostListItemProps
         queryKey: ['posts', post.id, 'my vote'],
         queryFn: ()=>selectMyVote(post.id, session?.user.id, supabase)
     })
+
+    
 
     const isUpvoted = myVote?.value===1;
     const isDownvoted = myVote?.value===-1;
@@ -71,7 +81,11 @@ export default function PostListItem({ post, isDetailedPost }: PostListItemProps
                 {/* POST CONTENT */}
                 <Text style={styles.title}>{post.title}</Text>
                 {post.image && (
-                    <Image source={{ uri: post.image }} style={{width: '100%', aspectRatio: 4/3, borderRadius: 15}} />
+                    <SupabaseImage 
+                        path={post.image}
+                        bucket='images'
+                        style={{width: '100%', aspectRatio: 4/3, borderRadius: 15}}
+                    />
                 )}
                 
                 {(!post.image || isDetailedPost) && post.description && (

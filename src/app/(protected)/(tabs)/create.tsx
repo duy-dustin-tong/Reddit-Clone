@@ -11,6 +11,7 @@ import { Database } from '../../../types/database.types';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { insertPost } from '../../../services/postService';
 import * as ImagePicker from "expo-image-picker"
+import { uploadImage } from '../../../utils/supabaseImages';
 
 export default function CreateScreen() {
 
@@ -32,7 +33,7 @@ export default function CreateScreen() {
     }
 
     const { mutate, isPending } = useMutation({
-        mutationFn: ()=>{
+        mutationFn: (imagePath: string | undefined)=>{
             if(!group) throw Error('please select group');
             if(!title) throw Error('title is missing');
             
@@ -40,7 +41,7 @@ export default function CreateScreen() {
                 title, 
                 description: bodyText,
                 group_id: group.id,
-                
+                image: imagePath,
             }, supabase);
         },
         onSuccess: (data) => {
@@ -55,6 +56,12 @@ export default function CreateScreen() {
             Alert.alert('failed to insert post', error.message);
         }
     })
+
+    
+    const onPostClick = async() =>{
+        let imagePath = image ? await uploadImage(image, supabase) : undefined;
+        mutate(imagePath);
+    }
     
     const pickImage = async () => {
         // No permissions request is necessary for launching the image library.
@@ -97,7 +104,7 @@ export default function CreateScreen() {
                 <AntDesign name='close' size={30} color='black' onPress={goBack} />
                 
                 <Pressable 
-                    onPress={()=>mutate()} 
+                    onPress={()=>onPostClick()} 
                     style={{ marginLeft: 'auto'}} 
                     disabled={isPending}
                 >
